@@ -207,6 +207,22 @@ final class WhmsycodeGitHubService {
         try await uploadFile(path: "\(slug)/content.json", data: data, commitMessage: commitMessage)
     }
 
+    /// The app's standalone privacy page data at `<slug>/privacy/content.json`.
+    func fetchAppPrivacy(slug: String) async throws -> WhmsycodePrivacyContent {
+        let text = try await fetchFileContent(path: "\(slug)/privacy/content.json")
+        guard let data = text.data(using: .utf8) else {
+            throw WhmsycodeGitHubServiceError.requestFailed("Empty privacy content.json for \(slug)")
+        }
+        return try JSONDecoder().decode(WhmsycodePrivacyContent.self, from: data)
+    }
+
+    func saveAppPrivacy(_ content: WhmsycodePrivacyContent, slug: String, commitMessage: String) async throws {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        let data = try encoder.encode(content)
+        try await uploadFile(path: "\(slug)/privacy/content.json", data: data, commitMessage: commitMessage)
+    }
+
     func fetchSiteSettings() async throws -> WhmsycodeSiteSettings {
         let text = try await fetchFileContent(path: "site.json")
         guard let data = text.data(using: .utf8) else {

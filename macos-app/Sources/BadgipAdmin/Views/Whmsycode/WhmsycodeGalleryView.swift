@@ -176,8 +176,11 @@ struct WhmsycodeGalleryView: View {
                     let content = try await service.fetchAppContent(slug: app.slug)
                     let prefix = "\(app.slug)/"
                     record(content.heroImage, basePrefix: prefix, label: "\(app.slug) content.json (heroImage)")
-                    record(content.sixteenNineImage, basePrefix: prefix, label: "\(app.slug) content.json (sixteenNineImage)")
                     record(content.ogImage, basePrefix: prefix, label: "\(app.slug) content.json (ogImage)")
+                    record(app.banner, basePrefix: prefix, label: "\(app.slug) manifest (banner)")
+                    for (index, shot) in content.screenshots.enumerated() {
+                        record(shot, basePrefix: prefix, label: "\(app.slug) screenshot \(index + 1)")
+                    }
                     for (index, feature) in content.features.enumerated() {
                         record(feature.icon, basePrefix: prefix, label: "\(app.slug) feature \(index + 1)")
                     }

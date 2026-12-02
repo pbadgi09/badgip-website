@@ -231,16 +231,21 @@ struct WhmsycodeAppsTabView: View {
         do {
             let content = try? await service.fetchAppContent(slug: app.slug)
             var filesToDelete: [String] = []
-            if let content {
-                for path in [content.heroImage, content.sixteenNineImage, content.ogImage] where !path.isEmpty {
-                    filesToDelete.append("\(app.slug)/\(path)")
-                }
+            // Image paths are stored absolute ("/<slug>/img/x.png"); the repo
+            // path is the same without the leading slash.
+            var imagePaths = content.map { [$0.heroImage, $0.ogImage] + $0.screenshots } ?? []
+            imagePaths.append(app.banner)
+            for path in imagePaths where !path.isEmpty {
+                filesToDelete.append(path.hasPrefix("/") ? String(path.dropFirst()) : path)
             }
             filesToDelete.append(contentsOf: [
                 "\(app.slug)/index.html",
+                "\(app.slug)/content.json",
+                "\(app.slug)/privacy/index.html",
+                "\(app.slug)/privacy/content.json",
+                // Legacy flat legal files — 404-safe if an app never had them.
                 "\(app.slug)/terms.html",
                 "\(app.slug)/privacy.html",
-                "\(app.slug)/content.json",
             ])
             for path in filesToDelete {
                 try await service.deleteFile(path: path, commitMessage: "Delete \(app.slug): \(path)")

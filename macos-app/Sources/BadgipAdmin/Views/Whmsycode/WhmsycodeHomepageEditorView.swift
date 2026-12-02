@@ -62,6 +62,8 @@ struct WhmsycodeHomepageEditorView: View {
                         }
 
                         EditorCard(title: "Why WHMSYCODE") {
+                            LabeledField(label: "Section heading", text: $settings.whyUsTitle)
+                            LabeledField(label: "Section intro", text: $settings.whyUsIntro, multiline: true)
                             ForEach($settings.whyUs) { $item in
                                 WhmsycodeFeatureRowEditor(
                                     feature: $item,
@@ -78,6 +80,10 @@ struct WhmsycodeHomepageEditorView: View {
                                 Label("Add card", systemImage: "plus")
                             }
                             .buttonStyle(.badgipSecondary)
+                        }
+
+                        EditorCard(title: "Apps section") {
+                            LabeledField(label: "Intro shown under the \"Apps\" heading", text: $settings.appsIntro, multiline: true)
                         }
 
                         if let errorMessage {

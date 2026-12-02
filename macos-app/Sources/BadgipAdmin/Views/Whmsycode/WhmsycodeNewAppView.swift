@@ -39,10 +39,6 @@ struct WhmsycodeNewAppView: View {
                     }
                 LabeledField(label: "URL slug (whmsycode.com/…)", text: $slug)
                     .onChange(of: slug) { newValue in
-                        // A programmatic update from the title handler above
-                        // always matches slugify(title) exactly — only a
-                        // value that diverges from that means the user
-                        // actually typed into this field themselves.
                         if newValue != Self.slugify(title) {
                             userEditedSlug = true
                         }
@@ -70,10 +66,8 @@ struct WhmsycodeNewAppView: View {
         isCreating = true
         errorMessage = nil
         do {
-            // Without this check, a slug that collides with an existing app
-            // (or a typo that happens to match one) would silently overwrite
-            // its index.html/content.json/images with a blank scaffold —
-            // this has to happen before any uploadFile call, not after.
+            // Guard against overwriting an existing app's files with a blank
+            // scaffold — must happen before any uploadFile call.
             let existingManifest = try await service.fetchManifest()
             guard !existingManifest.contains(where: { $0.slug == slug }) else {
                 errorMessage = "An app with slug \"\(slug)\" already exists — choose a different slug."
@@ -81,49 +75,44 @@ struct WhmsycodeNewAppView: View {
                 return
             }
 
-            let content = WhmsycodeAppContent(
-                title: title,
-                eyebrow: title,
-                heroTitleLine1: title,
-                heroTitleLine2: "",
-                subtitle: tagline,
-                appStoreUrl: "#",
-                googlePlayUrl: "#",
-                heroImage: "",
-                sixteenNineImage: "",
-                features: [],
-                supportEmail: "hello@whmsycode.com",
-                terms: WhmsycodeLegalDocument(updated: "[PLACEHOLDER DATE]", sections: []),
-                privacy: WhmsycodeLegalDocument(updated: "[PLACEHOLDER DATE]", sections: [])
-            )
+            var content = WhmsycodeAppContent()
+            content.title = title
+            content.eyebrow = title
+            content.heroTitleLine1 = title
+            content.subtitle = tagline
+            content.appStoreUrl = "#"
+            content.supportEmail = "hello@whmsycode.com"
+            content.privacyUrl = "/\(slug)/privacy"
             try await service.saveAppContent(content, slug: slug, commitMessage: "Scaffold content.json for \(slug)")
 
             try await service.uploadFile(
                 path: "\(slug)/index.html",
-                data: Data(Self.pageShellHTML(title: title).utf8),
+                data: Data(Self.pageShellHTML(title: title, slug: slug).utf8),
                 commitMessage: "Scaffold index.html for \(slug)"
             )
+
+            // Privacy lives in its own folder (the site's convention).
+            var privacy = WhmsycodePrivacyContent()
+            privacy.supportEmail = "hello@whmsycode.com"
+            privacy.privacy = WhmsycodeLegalDocument(updated: "[PLACEHOLDER DATE]", sections: [])
+            try await service.saveAppPrivacy(privacy, slug: slug, commitMessage: "Scaffold privacy content for \(slug)")
             try await service.uploadFile(
-                path: "\(slug)/terms.html",
-                data: Data(Self.legalShellHTML(title: title, kind: "terms", heading: "Terms of Use").utf8),
-                commitMessage: "Scaffold terms.html for \(slug)"
-            )
-            try await service.uploadFile(
-                path: "\(slug)/privacy.html",
-                data: Data(Self.legalShellHTML(title: title, kind: "privacy", heading: "Privacy Policy").utf8),
-                commitMessage: "Scaffold privacy.html for \(slug)"
+                path: "\(slug)/privacy/index.html",
+                data: Data(Self.privacyShellHTML(title: title).utf8),
+                commitMessage: "Scaffold privacy page for \(slug)"
             )
 
             var manifest = existingManifest
-            let entry = WhmsycodeManifestEntry(slug: slug, title: title, tagline: tagline, icon: String(title.prefix(2)).uppercased())
+            let entry = WhmsycodeManifestEntry(
+                slug: slug,
+                title: title,
+                tagline: tagline,
+                icon: String(title.prefix(2)).uppercased()
+            )
             manifest.append(entry)
             try await service.saveManifest(manifest, commitMessage: "Add \(title) to apps manifest")
 
-            // Best-effort: sitemap.xml is an SEO nicety, not something a
-            // hiccup here should block app creation over (unlike the
-            // og:image meta-tag patch in WhmsycodeAppEditorView, which
-            // affects what a shared link actually shows and does surface
-            // its own errors).
+            // Best-effort SEO nicety.
             try? await service.addSitemapEntry(slug: slug)
 
             onCreate(entry)
@@ -133,12 +122,10 @@ struct WhmsycodeNewAppView: View {
         isCreating = false
     }
 
-    // Matches the site's current hero/nav/footer/animation conventions
-    // (squiggle accent, scroll-reveal classes) as of this writing — if the
-    // live template's markup conventions evolve further, this should be
-    // updated to match so a newly created app doesn't look stale next to
-    // hand-built pages.
-    private static func pageShellHTML(title: String) -> String {
+    // Matches the live app-page template (hero → screenshot strip → features),
+    // driven by content.json via content.js's renderApp. Keep in sync with the
+    // hand-built pages if those conventions evolve.
+    private static func pageShellHTML(title: String, slug: String) -> String {
         """
         <!DOCTYPE html>
         <html lang="en">
@@ -148,15 +135,26 @@ struct WhmsycodeNewAppView: View {
           <title>\(title) | WHMSYCODE</title>
           <meta name="theme-color" content="#0a0a0c">
           <link rel="icon" type="image/png" href="/assets/img/favicon.png">
+          <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+          <meta property="og:type" content="website">
+          <meta property="og:site_name" content="WHMSYCODE">
+          <meta property="og:title" content="\(title)">
+          <meta property="og:url" content="https://whmsycode.com/\(slug)">
+          <meta property="og:image" content="https://whmsycode.com/assets/img/og-default.png">
+          <meta name="twitter:card" content="summary_large_image">
           <link rel="stylesheet" href="/assets/css/styles.css">
         </head>
         <body data-page="app">
           <div class="page-card">
             <header class="site-header">
               <nav class="nav container">
-                <a class="nav-brand" href="/"><span data-nav-brand>WHMSYCODE</span></a>
+                <a class="nav-brand" href="/">
+                  <svg class="nav-brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                  <span data-nav-brand>WHMSYCODE</span>
+                </a>
                 <div class="nav-links">
                   <a href="/#apps">Apps</a>
+                  <a href="mailto:hello@whmsycode.com" data-support-email>Contact</a>
                   <a class="btn-primary" id="nav-download" href="#">Download</a>
                 </div>
               </nav>
@@ -172,24 +170,23 @@ struct WhmsycodeNewAppView: View {
                   <p class="hero-subtitle" id="hero-subtitle"></p>
                   <div class="hero-actions">
                     <div class="store-badges">
-                      <a class="store-icon" id="store-apple" href="#" aria-label="Download on the App Store"></a>
-                      <a class="store-icon" id="store-google" href="#" aria-label="Get it on Google Play"></a>
+                      <a class="store-icon" id="store-apple" href="#" aria-label="Download on the App Store">
+                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.05 12.04c-.03-2.9 2.37-4.29 2.48-4.36-1.35-1.98-3.46-2.25-4.21-2.28-1.79-.18-3.5 1.05-4.41 1.05-.91 0-2.31-1.03-3.8-1-1.96.03-3.77 1.14-4.78 2.9-2.04 3.54-.52 8.78 1.46 11.65.97 1.4 2.12 2.97 3.63 2.91 1.46-.06 2.01-.94 3.77-.94 1.76 0 2.26.94 3.8.91 1.57-.03 2.56-1.42 3.52-2.83 1.11-1.62 1.57-3.19 1.59-3.27-.03-.01-3.05-1.17-3.08-4.64zM14.2 4.56c.8-.98 1.35-2.33 1.2-3.69-1.16.05-2.57.78-3.4 1.75-.74.86-1.39 2.25-1.22 3.57 1.3.1 2.62-.66 3.42-1.63z"/></svg>
+                      </a>
+                      <a class="store-icon" id="store-google" href="#" aria-label="Get it on Google Play">
+                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 20.5V3.5c0-.86.93-1.4 1.66-.96l14.49 8.5c.72.42.72 1.46 0 1.88l-14.49 8.5C3.93 21.9 3 21.36 3 20.5z"/></svg>
+                      </a>
                     </div>
                   </div>
                 </div>
                 <div class="hero-media hero-media--phone">
-                  <svg class="squiggle" width="140" height="70" viewBox="0 0 140 70" style="left:-40px; bottom:-20px;" aria-hidden="true">
-                    <path d="M2 40 Q 30 5, 55 35 T 110 30 T 136 12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="1 9"/>
-                  </svg>
                   <div class="hero-phone">
-                    <img id="hero-phone-img" src="" alt="\(title) app mockup">
+                    <img id="hero-phone-img" src="" alt="\(title) app">
                   </div>
                 </div>
               </section>
-              <section class="container section-media reveal">
-                <div class="hero-media-frame">
-                  <img id="hero-16x9-img" src="" alt="\(title) screenshot">
-                </div>
+              <section class="container section-media">
+                <div class="screenshot-strip" id="screenshot-strip" data-reveal-stagger></div>
               </section>
               <section class="container section" id="features-section">
                 <h2 class="section-heading reveal">What it does</h2>
@@ -200,10 +197,8 @@ struct WhmsycodeNewAppView: View {
               <div class="footer-inner">
                 <p class="footer-copy" data-footer-copyright>&copy; 2026 WHMSYCODE. All rights reserved.</p>
                 <div class="footer-links">
-                  <a href="terms.html">Terms of Use</a>
-                  <a href="privacy.html">Privacy Policy</a>
-                  <a href="mailto:hello@whmsycode.com" data-support-email>Support</a>
-                  <a href="/">WHMSYCODE</a>
+                  <a id="app-privacy-link" href="/\(slug)/privacy">Privacy</a>
+                  <a href="mailto:hello@whmsycode.com" data-support-email>Contact</a>
                 </div>
               </div>
             </footer>
@@ -218,44 +213,46 @@ struct WhmsycodeNewAppView: View {
         """
     }
 
-    private static func legalShellHTML(title: String, kind: String, heading: String) -> String {
+    private static func privacyShellHTML(title: String) -> String {
         """
         <!DOCTYPE html>
         <html lang="en">
         <head>
           <meta charset="utf-8">
           <meta name="viewport" content="width=device-width, initial-scale=1">
-          <title>\(heading) — \(title) | WHMSYCODE</title>
-          <meta name="robots" content="noindex">
+          <title>Privacy Policy — \(title) | WHMSYCODE</title>
           <meta name="theme-color" content="#0a0a0c">
           <link rel="icon" type="image/png" href="/assets/img/favicon.png">
           <link rel="stylesheet" href="/assets/css/styles.css">
         </head>
-        <body>
+        <body data-page="legal">
           <div class="page-card">
             <header class="site-header">
               <nav class="nav container">
-                <a class="nav-brand" href="/"><span data-nav-brand>WHMSYCODE</span></a>
+                <a class="nav-brand" href="/">
+                  <svg class="nav-brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                  <span data-nav-brand>WHMSYCODE</span>
+                </a>
                 <div class="nav-links">
-                  <a href="index.html">\(title)</a>
-                  <a class="btn-primary" href="/#apps">Apps</a>
+                  <a href="/#apps">Apps</a>
+                  <a href="mailto:hello@whmsycode.com" data-support-email>Contact</a>
                 </div>
               </nav>
             </header>
-            <main class="container content-page">
-              <h1>\(heading)</h1>
-              <p class="updated" id="legal-updated">Last updated: —</p>
-              <div id="legal-sections" class="reveal"></div>
-              <h2>Contact</h2>
-              <p>Questions? Contact us at <a href="mailto:hello@whmsycode.com" data-support-email data-support-email-text>hello@whmsycode.com</a>.</p>
+            <main>
+              <article class="container content-page">
+                <h1>Privacy Policy</h1>
+                <p class="updated" id="legal-updated">Last updated: —</p>
+                <p>This policy covers <strong>\(title)</strong>, made by WHMSYCODE.</p>
+                <div id="legal-sections"></div>
+                <p>Questions about this policy? Email <a data-support-email data-support-email-text href="mailto:hello@whmsycode.com">hello@whmsycode.com</a>.</p>
+              </article>
             </main>
             <footer class="footer container">
               <div class="footer-inner">
                 <p class="footer-copy" data-footer-copyright>&copy; 2026 WHMSYCODE. All rights reserved.</p>
                 <div class="footer-links">
-                  <a href="terms.html">Terms of Use</a>
-                  <a href="privacy.html">Privacy Policy</a>
-                  <a href="mailto:hello@whmsycode.com" data-support-email>Support</a>
+                  <a href="mailto:hello@whmsycode.com" data-support-email>Contact</a>
                 </div>
               </div>
             </footer>
@@ -263,7 +260,7 @@ struct WhmsycodeNewAppView: View {
           <script type="module">
             import { renderLegal } from "/assets/js/content.js";
             import { initScrollReveal } from "/assets/js/animations.js";
-            renderLegal("\(kind)").then(initScrollReveal);
+            renderLegal("privacy").then(initScrollReveal);
           </script>
         </body>
         </html>

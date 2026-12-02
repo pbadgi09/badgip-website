@@ -9,12 +9,18 @@ struct WhmsycodeAppEditorView: View {
 
     @State private var content = WhmsycodeAppContent()
     @State private var original = WhmsycodeAppContent()
+    @State private var privacyContent = WhmsycodePrivacyContent()
+    @State private var originalPrivacy = WhmsycodePrivacyContent()
+    @State private var manifestEntry = WhmsycodeManifestEntry()
+    @State private var originalManifest = WhmsycodeManifestEntry()
     @State private var isLoading = true
     @State private var isSaving = false
     @State private var loadError: String?
     @State private var errorMessage: String?
 
-    private var hasChanges: Bool { content != original }
+    private var hasChanges: Bool {
+        content != original || privacyContent != originalPrivacy || manifestEntry != originalManifest
+    }
 
     var body: some View {
         Group {
@@ -50,17 +56,23 @@ struct WhmsycodeAppEditorView: View {
                         LabeledField(label: "Support email", text: $content.supportEmail)
                     }
 
-                    EditorCard(title: "Images") {
+                    EditorCard(title: "Homepage listing") {
+                        LabeledField(label: "Tagline (homepage app card)", text: $manifestEntry.tagline, multiline: true)
+                        LabeledField(label: "Meta chip (e.g. iOS · Photo & Video)", text: $manifestEntry.meta)
+                        LabeledField(label: "Card icon (short text or /path to an image)", text: $manifestEntry.icon)
                         WhmsycodeImageField(
-                            label: "Hero mockup (vertical phone photo)",
-                            storedPath: $content.heroImage,
+                            label: "Homepage banner (16:9 — used by the hero rotator)",
+                            storedPath: $manifestEntry.banner,
                             service: service,
                             repoPath: { "\(slug)/img/\($0)" },
                             storedPathBuilder: { "/\(slug)/img/\($0)" }
                         )
+                    }
+
+                    EditorCard(title: "Images") {
                         WhmsycodeImageField(
-                            label: "16:9 screenshot",
-                            storedPath: $content.sixteenNineImage,
+                            label: "Hero mockup (vertical phone photo)",
+                            storedPath: $content.heroImage,
                             service: service,
                             repoPath: { "\(slug)/img/\($0)" },
                             storedPathBuilder: { "/\(slug)/img/\($0)" }
@@ -78,6 +90,15 @@ struct WhmsycodeAppEditorView: View {
                                     commitMessage: "Update og:image for \(slug)"
                                 )
                             }
+                        )
+                    }
+
+                    EditorCard(title: "Screenshots") {
+                        WhmsycodeImageArrayField(
+                            paths: $content.screenshots,
+                            service: service,
+                            repoPath: { "\(slug)/img/\($0)" },
+                            storedPathBuilder: { "/\(slug)/img/\($0)" }
                         )
                     }
 
@@ -100,30 +121,15 @@ struct WhmsycodeAppEditorView: View {
                         .buttonStyle(.badgipSecondary)
                     }
 
-                    EditorCard(title: "Terms of Use") {
-                        LabeledField(label: "Last updated", text: $content.terms.updated)
-                        ForEach($content.terms.sections) { $section in
-                            LegalSectionRowEditor(section: $section) {
-                                content.terms.sections.removeAll { $0.id == section.id }
-                            }
-                        }
-                        Button {
-                            content.terms.sections.append(WhmsycodeLegalSection())
-                        } label: {
-                            Label("Add section", systemImage: "plus")
-                        }
-                        .buttonStyle(.badgipSecondary)
-                    }
-
                     EditorCard(title: "Privacy Policy") {
-                        LabeledField(label: "Last updated", text: $content.privacy.updated)
-                        ForEach($content.privacy.sections) { $section in
+                        LabeledField(label: "Last updated", text: $privacyContent.privacy.updated)
+                        ForEach($privacyContent.privacy.sections) { $section in
                             LegalSectionRowEditor(section: $section) {
-                                content.privacy.sections.removeAll { $0.id == section.id }
+                                privacyContent.privacy.sections.removeAll { $0.id == section.id }
                             }
                         }
                         Button {
-                            content.privacy.sections.append(WhmsycodeLegalSection())
+                            privacyContent.privacy.sections.append(WhmsycodeLegalSection())
                         } label: {
                             Label("Add section", systemImage: "plus")
                         }
@@ -143,9 +149,26 @@ struct WhmsycodeAppEditorView: View {
         isLoading = true
         loadError = nil
         do {
-            let fetched = try await service.fetchAppContent(slug: slug)
+            var fetched = try await service.fetchAppContent(slug: slug)
+            if fetched.privacyUrl.isEmpty { fetched.privacyUrl = "/\(slug)/privacy" }
             content = fetched
             original = fetched
+
+            // Privacy lives in a separate file; tolerate its absence on older apps.
+            let fetchedPrivacy = (try? await service.fetchAppPrivacy(slug: slug)) ?? WhmsycodePrivacyContent()
+            privacyContent = fetchedPrivacy
+            originalPrivacy = fetchedPrivacy
+
+            // Manifest entry carries banner/meta/icon/tagline.
+            let manifest = (try? await service.fetchManifest()) ?? []
+            let entry = manifest.first(where: { $0.slug == slug }) ?? WhmsycodeManifestEntry(
+                slug: slug,
+                title: fetched.title,
+                tagline: fetched.subtitle,
+                icon: String(fetched.title.prefix(2)).uppercased()
+            )
+            manifestEntry = entry
+            originalManifest = entry
         } catch {
             loadError = error.localizedDescription
         }
@@ -156,35 +179,35 @@ struct WhmsycodeAppEditorView: View {
         isSaving = true
         errorMessage = nil
         do {
-            try await service.saveAppContent(content, slug: slug, commitMessage: "Update content for \(slug)")
+            content.privacyUrl = "/\(slug)/privacy"
+            privacyContent.supportEmail = content.supportEmail
 
-            // Keep apps/manifest.json (which drives the homepage app grid) in
-            // sync with this page's title/subtitle — otherwise the homepage
-            // card would silently go stale after an edit here. Mutates the
-            // existing entry in place so a hand-set `icon` isn't clobbered.
+            try await service.saveAppContent(content, slug: slug, commitMessage: "Update content for \(slug)")
+            try await service.saveAppPrivacy(privacyContent, slug: slug, commitMessage: "Update privacy for \(slug)")
+
+            // Sync the homepage manifest entry (title mirrors the app title;
+            // tagline/meta/icon/banner come from the Homepage listing card).
             var manifest = try await service.fetchManifest()
-            if let index = manifest.firstIndex(where: { $0.slug == slug }) {
-                manifest[index].title = content.title
-                manifest[index].tagline = content.subtitle
+            if let i = manifest.firstIndex(where: { $0.slug == slug }) {
+                manifest[i].title = content.title
+                manifest[i].tagline = manifestEntry.tagline
+                manifest[i].icon = manifestEntry.icon
+                manifest[i].banner = manifestEntry.banner
+                manifest[i].meta = manifestEntry.meta
             } else {
-                manifest.append(WhmsycodeManifestEntry(
-                    slug: slug,
-                    title: content.title,
-                    tagline: content.subtitle,
-                    icon: String(content.title.prefix(2)).uppercased()
-                ))
+                var entry = manifestEntry
+                entry.slug = slug
+                entry.title = content.title
+                manifest.append(entry)
             }
             try await service.saveManifest(manifest, commitMessage: "Sync manifest entry for \(slug)")
 
-            // Only mark the local "saved" baseline once *both* writes
-            // succeed — if the manifest sync throws, hasChanges must stay
-            // true so the Save button is still enabled for a retry, instead
-            // of silently looking saved while the manifest is still stale.
             original = content
-            let savedEntry = manifest.first(where: { $0.slug == slug }) ?? WhmsycodeManifestEntry(
-                slug: slug, title: content.title, tagline: content.subtitle, icon: String(content.title.prefix(2)).uppercased()
-            )
-            onSave(savedEntry)
+            originalPrivacy = privacyContent
+            let saved = manifest.first(where: { $0.slug == slug }) ?? manifestEntry
+            manifestEntry = saved
+            originalManifest = saved
+            onSave(saved)
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -212,4 +235,3 @@ private struct LegalSectionRowEditor: View {
         }
     }
 }
-
