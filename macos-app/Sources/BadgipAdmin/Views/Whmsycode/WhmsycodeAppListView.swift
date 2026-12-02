@@ -30,13 +30,18 @@ struct WhmsycodeAccessView: View {
                         SecureField("GitHub personal access token", text: $patInput)
                             .textFieldStyle(.badgip)
                         Button("Save") {
-                            KeychainService.save(key: KeychainKey.whmsycodeGitHubPAT, value: patInput)
+                            // Trim — a pasted token often carries a trailing
+                            // newline/space, which makes GitHub reject it with
+                            // 401 "Bad credentials".
+                            let token = patInput.trimmingCharacters(in: .whitespacesAndNewlines)
+                            guard !token.isEmpty else { return }
+                            KeychainService.save(key: KeychainKey.whmsycodeGitHubPAT, value: token)
                             patInput = ""
                             hasSavedToken = true
                             savedToast.flash()
                         }
                         .buttonStyle(.badgipSecondary)
-                        .disabled(patInput.isEmpty)
+                        .disabled(patInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
                     if hasSavedToken {
                         Button("Remove Saved Token", role: .destructive) {
