@@ -1053,6 +1053,118 @@
   margin-top: var(--space-4);
 }
 
+/* ---------- App-style detail (hero → screenshot strip → about) ---------- */
+/* Overrides the two-column grid above into a single vertical scroll. Keeps
+   using the per-project --color-accent / --color-text set by openFullscreen. */
+.project-detail--stacked {
+  display: block;
+  grid-template-columns: none;
+  height: 100vh;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.project-detail--stacked::-webkit-scrollbar { display: none; }
+
+.project-detail__hero,
+.project-detail__strip-wrap,
+.project-detail__about {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding-left: clamp(var(--space-6), 4vw, var(--space-16));
+  padding-right: clamp(var(--space-6), 4vw, var(--space-16));
+}
+
+.project-detail__hero {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: var(--space-12);
+  align-items: center;
+  padding-top: var(--space-24);
+  padding-bottom: var(--space-12);
+}
+.project-detail__hero-copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.project-detail__eyebrow {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-accent);
+}
+.project-detail__eyebrow::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  box-shadow: 0 0 10px 2px var(--color-accent-glow);
+}
+.project-detail__hero-media img {
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.55);
+}
+
+.project-detail__strip-wrap { padding-bottom: var(--space-12); }
+.project-detail__strip {
+  display: flex;
+  gap: var(--space-4);
+  overflow-x: auto;
+  padding-bottom: var(--space-2);
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.project-detail__strip::-webkit-scrollbar { display: none; }
+.project-detail__strip img {
+  flex: 0 0 auto;
+  width: clamp(200px, 38vw, 300px);
+  height: auto;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  box-shadow: 0 20px 45px -24px rgba(0, 0, 0, 0.5);
+  scroll-snap-align: start;
+}
+
+.project-detail__about {
+  max-width: 760px;
+  padding-bottom: var(--space-24);
+}
+.project-detail__about-heading {
+  font-size: var(--fs-lg);
+  letter-spacing: -0.01em;
+  margin: 0 0 var(--space-4);
+}
+.project-detail__about .project-detail__caption {
+  max-width: none;
+  margin-bottom: var(--space-6);
+}
+.project-detail__about .project-detail__tile-video { margin-bottom: var(--space-6); }
+.project-detail__tagchips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-6);
+}
+
+@media (max-width: 860px) {
+  .project-detail__hero {
+    grid-template-columns: 1fr;
+    gap: var(--space-8);
+    padding-top: var(--space-16);
+  }
+}
+
 /* Scroll container: fixed to the viewport height, scrolls vertically. The
    columns live on the inner grid — a multi-column box with a fixed height
    paginates horizontally (esp. in Safari), so the scroll box must NOT be

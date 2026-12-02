@@ -253,7 +253,87 @@ function buildCtaHtml(ctas) {
     .join('');
 }
 
+// Collect a project's images (cover first, then gallery), de-duplicated.
+function collectImages(project) {
+  const seen = new Set();
+  const out = [];
+  [project.coverImage, ...(project.gallery || [])].forEach((src) => {
+    if (src && !seen.has(src)) {
+      seen.add(src);
+      out.push(src);
+    }
+  });
+  return out;
+}
+
+// WHMSYCODE-style app detail: hero → screenshot strip → about. Built from the
+// normalized project fields (see data-service.normalizeProject); the project's
+// own accent is applied by openFullscreen as --color-accent.
+function buildAppDetailMarkup(project) {
+  const titleFontStyle = project.titleFontSize ? ` style="font-size: ${project.titleFontSize}px"` : '';
+  const ctasHtml = buildCtaHtml(project.ctas);
+  const images = collectImages(project);
+  const altText = escapeHtml(project.heroTitle || project.title || '');
+
+  const eyebrow = project.category
+    ? `<p class="project-detail__eyebrow">${escapeHtml(project.category)}</p>`
+    : '';
+  const subtitle = project.subtitle
+    ? `<p class="project-detail__subtitle">${escapeHtml(project.subtitle)}</p>`
+    : '';
+  const leadMedia = images[0]
+    ? `<div class="project-detail__hero-media"><img src="${imageUrl(images[0])}" alt="${altText}" onerror="this.closest('.project-detail__hero-media').remove()" /></div>`
+    : '';
+
+  const stripHtml = images.length
+    ? `<section class="project-detail__strip-wrap"><div class="project-detail__strip">${images
+        .map((src) => `<img src="${imageUrl(src)}" alt="${altText}" loading="lazy" onerror="this.remove()" />`)
+        .join('')}</div></section>`
+    : '';
+
+  const videoId = youtubeEmbedId(project.youtubeUrl);
+  const videoHtml = videoId
+    ? `<div class="project-detail__tile-video"><iframe src="https://www.youtube.com/embed/${videoId}" title="${altText} video" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>`
+    : '';
+  const captionHtml = project.caption
+    ? `<div class="project-detail__caption">${renderRichText(project.caption, [])}</div>`
+    : '';
+  const tags = (project.tags || []).filter(Boolean);
+  const tagsHtml = tags.length
+    ? `<div class="project-detail__tagchips">${tags
+        .map((t) => `<span class="tag mono">${escapeHtml(t)}</span>`)
+        .join('')}</div>`
+    : '';
+  const aboutInner = [captionHtml, videoHtml, tagsHtml].filter(Boolean).join('');
+  const aboutHtml = aboutInner
+    ? `<section class="project-detail__about"><h2 class="project-detail__about-heading">About</h2>${aboutInner}</section>`
+    : '';
+
+  return `
+    <button class="fullscreen-panel__close" aria-label="Close">✕</button>
+    <div class="fullscreen-panel__content project-detail project-detail--stacked">
+      <header class="project-detail__hero">
+        <div class="project-detail__hero-copy">
+          ${eyebrow}
+          <h1 class="project-detail__title"${titleFontStyle}>${escapeHtmlMultiline(project.heroTitle || project.title)}</h1>
+          ${subtitle}
+          ${ctasHtml ? `<div class="project-detail__ctas">${ctasHtml}</div>` : ''}
+        </div>
+        ${leadMedia}
+      </header>
+      ${stripHtml}
+      ${aboutHtml}
+    </div>
+  `;
+}
+
+// Dispatch: author-composed tiles keep the legacy mosaic; field-based projects
+// (the current model) get the new app-style layout.
 function buildFullscreenMarkup(project) {
+  return project.hasCustomTiles ? buildMosaicMarkup(project) : buildAppDetailMarkup(project);
+}
+
+function buildMosaicMarkup(project) {
   const titleFontStyle = project.titleFontSize ? ` style="font-size: ${project.titleFontSize}px"` : '';
   const ctasHtml = buildCtaHtml(project.ctas);
   const tilesHtml = (project.tiles || []).map((tile) => buildTileHtml(tile, project)).join('');

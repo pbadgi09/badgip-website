@@ -91,6 +91,11 @@ export async function getAbout() {
 // consumes. Once a project is re-saved from the macOS app with real new
 // fields, those take precedence (the `||` short-circuits on non-empty).
 function normalizeProject(p) {
+  // Author-composed freeform tiles (vs the ones synthesized below). The detail
+  // renderer uses this to decide between the new app-style layout (hero →
+  // screenshot strip → about) and the legacy mosaic fallback.
+  const hasCustomTiles = Array.isArray(p.tiles) && p.tiles.filter(Boolean).length > 0;
+
   const heroTitle = p.heroTitle || p.title || '';
   const subtitle = p.subtitle || p.summary || '';
   const caption = p.caption || p.description || '';
@@ -109,7 +114,7 @@ function normalizeProject(p) {
     if ((p.tags || []).length) tiles.push({ type: 'tags' });
   }
 
-  return { ...p, heroTitle, subtitle, caption, ctas, tiles };
+  return { ...p, heroTitle, subtitle, caption, ctas, tiles, hasCustomTiles };
 }
 
 export async function getProjects() {
