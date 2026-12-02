@@ -50,6 +50,12 @@
   background: color-mix(in srgb, var(--color-text) 5%, transparent);
 }
 
+.btn__icon {
+  width: 1.15em;
+  height: 1.15em;
+  flex-shrink: 0;
+}
+
 .btn__arrow {
   display: inline-block;
   transition: transform var(--duration-fast) var(--ease-out);

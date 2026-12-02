@@ -240,6 +240,22 @@ function buildTileHtml(tile, project) {
   return body;
 }
 
+// Brand glyph for a CTA, inferred from its destination (App Store / Google
+// Play / GitHub). Returns '' for anything else so generic links stay text-only.
+function ctaIcon(href) {
+  const h = (href || '').toLowerCase();
+  if (h.includes('apps.apple.com') || h.includes('itunes.apple.com')) {
+    return '<svg class="btn__icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.05 12.04c-.03-2.9 2.37-4.29 2.48-4.36-1.35-1.98-3.46-2.25-4.21-2.28-1.79-.18-3.5 1.05-4.41 1.05-.91 0-2.31-1.03-3.8-1-1.96.03-3.77 1.14-4.78 2.9-2.04 3.54-.52 8.78 1.46 11.65.97 1.4 2.12 2.97 3.63 2.91 1.46-.06 2.01-.94 3.77-.94 1.76 0 2.26.94 3.8.91 1.57-.03 2.56-1.42 3.52-2.83 1.11-1.62 1.57-3.19 1.59-3.27-.03-.01-3.05-1.17-3.08-4.64zM14.2 4.56c.8-.98 1.35-2.33 1.2-3.69-1.16.05-2.57.78-3.4 1.75-.74.86-1.39 2.25-1.22 3.57 1.3.1 2.62-.66 3.42-1.63z"/></svg>';
+  }
+  if (h.includes('play.google.com')) {
+    return '<svg class="btn__icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 20.5V3.5c0-.86.93-1.4 1.66-.96l14.49 8.5c.72.42.72 1.46 0 1.88l-14.49 8.5C3.93 21.9 3 21.36 3 20.5z"/></svg>';
+  }
+  if (h.includes('github.com')) {
+    return '<svg class="btn__icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.58 2 12.25c0 4.53 2.87 8.37 6.84 9.73.5.09.68-.22.68-.49 0-.24-.01-.88-.01-1.73-2.78.62-3.37-1.37-3.37-1.37-.46-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.89 1.56 2.34 1.11 2.91.85.09-.66.35-1.11.63-1.37-2.22-.26-4.56-1.14-4.56-5.07 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.27 2.75 1.05A9.3 9.3 0 0112 6.84c.85 0 1.71.12 2.51.34 1.91-1.32 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.94-2.34 4.81-4.57 5.06.36.32.68.94.68 1.9 0 1.37-.01 2.47-.01 2.81 0 .27.18.59.69.49A10.26 10.26 0 0022 12.25C22 6.58 17.52 2 12 2z"/></svg>';
+  }
+  return '';
+}
+
 function buildCtaHtml(ctas) {
   return (ctas || [])
     .filter((c) => c && (c.text || c.href))
@@ -248,7 +264,7 @@ function buildCtaHtml(ctas) {
       const href = c.href || '#';
       const external = !href.startsWith('#');
       const attrs = external ? ' target="_blank" rel="noopener"' : '';
-      return `<a href="${escapeHtml(href)}" class="${cls}"${attrs}>${escapeHtml(c.text || '')}</a>`;
+      return `<a href="${escapeHtml(href)}" class="${cls}"${attrs}>${ctaIcon(href)}${escapeHtml(c.text || '')}</a>`;
     })
     .join('');
 }

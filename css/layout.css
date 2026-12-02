@@ -1113,6 +1113,18 @@
   border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
   box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.55);
+  /* A slight tilt that straightens on hover — same tactile touch as the
+     WHMSYCODE app-page hero mockup. */
+  transform: rotate(-4deg);
+  transition: transform 0.4s var(--ease-out), box-shadow 0.4s var(--ease-out);
+}
+.project-detail__hero-media img:hover {
+  transform: rotate(-2deg) translateY(-4px);
+  box-shadow: 0 32px 70px -20px rgba(0, 0, 0, 0.6);
+}
+@media (prefers-reduced-motion: reduce) {
+  .project-detail__hero-media img,
+  .project-detail__hero-media img:hover { transform: none; }
 }
 
 .project-detail__strip-wrap { padding-bottom: var(--space-12); }
@@ -1137,7 +1149,8 @@
 }
 
 .project-detail__about {
-  max-width: 760px;
+  /* Fills the same content width as the hero/strip (1080 from the shared rule)
+     instead of a narrow centered column. */
   padding-bottom: var(--space-24);
 }
 .project-detail__about-heading {
