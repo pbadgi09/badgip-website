@@ -161,6 +161,7 @@ struct WhmsycodeNewAppView: View {
             <main>
               <section class="container hero">
                 <div class="hero-copy">
+                  <img class="hero-logo" id="hero-logo" alt="" width="64" height="64" hidden>
                   <p class="hero-eyebrow" id="hero-eyebrow">\(title)</p>
                   <h1 class="hero-title">
                     <span id="hero-title-line1"></span><br>

@@ -15,6 +15,8 @@ struct WhmsycodeAppContent: Codable, Equatable {
     /// Optional repo link — renders a "View on GitHub" pill alongside the
     /// store badges when set.
     var githubUrl: String = ""
+    /// Optional app logo (path), shown above the eyebrow on the app page hero.
+    var logo: String = ""
     var heroImage: String = ""
     var ogImage: String = ""
     /// Screenshot image paths, rendered as the horizontal strip by renderApp.
@@ -33,7 +35,7 @@ struct WhmsycodeAppContent: Codable, Equatable {
 
     private enum CodingKeys: String, CodingKey {
         case title, eyebrow, heroTitleLine1, heroTitleLine2, subtitle,
-             appStoreUrl, googlePlayUrl, githubUrl, heroImage, ogImage,
+             appStoreUrl, googlePlayUrl, githubUrl, logo, heroImage, ogImage,
              screenshots, features, howItWorksUrl, credits, supportEmail,
              privacyUrl
     }
@@ -50,6 +52,7 @@ struct WhmsycodeAppContent: Codable, Equatable {
         appStoreUrl = try c.decodeIfPresent(String.self, forKey: .appStoreUrl) ?? ""
         googlePlayUrl = try c.decodeIfPresent(String.self, forKey: .googlePlayUrl) ?? ""
         githubUrl = try c.decodeIfPresent(String.self, forKey: .githubUrl) ?? ""
+        logo = try c.decodeIfPresent(String.self, forKey: .logo) ?? ""
         heroImage = try c.decodeIfPresent(String.self, forKey: .heroImage) ?? ""
         ogImage = try c.decodeIfPresent(String.self, forKey: .ogImage) ?? ""
         screenshots = try c.decodeIfPresent([String].self, forKey: .screenshots) ?? []

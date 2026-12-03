@@ -269,6 +269,55 @@ function buildCtaHtml(ctas) {
     .join('');
 }
 
+// A store/source link counts as present only when it's a real URL — an empty
+// string or the "#" placeholder means "not on this store", so its badge/pill
+// is omitted (a not-yet-released project simply shows none).
+function hasStoreLink(url) {
+  return typeof url === 'string' && url.trim() !== '' && url.trim() !== '#';
+}
+
+// Dedicated store CTAs: official App Store / Google Play badges plus a "View
+// on GitHub" pill (reusing the site's own .btn--ghost styling). Rendered above
+// the generic ctas[] row, so custom buttons (Live Site, etc.) still show below.
+function buildStoreBadges(project) {
+  const out = [];
+  if (hasStoreLink(project.appStoreUrl)) {
+    out.push(
+      `<a class="project-detail__badge" href="${escapeHtml(project.appStoreUrl)}" target="_blank" rel="noopener" aria-label="Download on the App Store"><img src="/assets/img/badge-appstore.svg" alt="Download on the App Store" width="135" height="40" /></a>`
+    );
+  }
+  if (hasStoreLink(project.googlePlayUrl)) {
+    out.push(
+      `<a class="project-detail__badge" href="${escapeHtml(project.googlePlayUrl)}" target="_blank" rel="noopener" aria-label="Get it on Google Play"><img src="/assets/img/badge-googleplay.svg" alt="Get it on Google Play" width="135" height="40" /></a>`
+    );
+  }
+  if (hasStoreLink(project.githubUrl)) {
+    out.push(
+      `<a class="btn btn--ghost btn--lg project-detail__badge--github" href="${escapeHtml(project.githubUrl)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.37.5 0 5.78 0 12.29c0 5.2 3.44 9.6 8.21 11.16.6.11.82-.25.82-.56 0-.28-.01-1.02-.02-2-3.34.71-4.04-1.58-4.04-1.58-.55-1.37-1.33-1.74-1.33-1.74-1.09-.73.08-.72.08-.72 1.2.08 1.84 1.22 1.84 1.22 1.07 1.8 2.81 1.28 3.5.98.11-.76.42-1.28.76-1.57-2.67-.3-5.47-1.31-5.47-5.83 0-1.29.47-2.34 1.23-3.17-.12-.3-.53-1.52.12-3.16 0 0 1-.32 3.3 1.21a11.6 11.6 0 0 1 6 0c2.28-1.53 3.29-1.21 3.29-1.21.65 1.64.24 2.86.12 3.16.77.83 1.23 1.88 1.23 3.17 0 4.53-2.81 5.53-5.49 5.82.43.37.81 1.1.81 2.22 0 1.6-.01 2.89-.01 3.29 0 .31.21.68.82.56A12.01 12.01 0 0 0 24 12.29C24 5.78 18.63.5 12 .5z"/></svg>View on GitHub</a>`
+    );
+  }
+  return out.length ? `<div class="project-detail__badges">${out.join('')}</div>` : '';
+}
+
+// Credits: optional "<prefix> <linked name>" lines (e.g. "Logo by: Person A").
+// Hidden entirely when there are none.
+function buildCredits(project) {
+  const credits = Array.isArray(project.credits)
+    ? project.credits.filter((c) => c && (c.name || c.prefix))
+    : [];
+  if (!credits.length) return '';
+  const items = credits
+    .map((c) => {
+      const prefix = c.prefix ? `<span class="project-detail__credit-prefix">${escapeHtml(c.prefix)}</span> ` : '';
+      const name = hasStoreLink(c.href)
+        ? `<a class="project-detail__credit-link" href="${escapeHtml(c.href)}" target="_blank" rel="noopener">${escapeHtml(c.name)}</a>`
+        : `<span class="project-detail__credit-name">${escapeHtml(c.name)}</span>`;
+      return `<li class="project-detail__credit">${prefix}${name}</li>`;
+    })
+    .join('');
+  return `<section class="project-detail__credits"><h2 class="project-detail__about-heading">Credits</h2><ul class="project-detail__credits-list">${items}</ul></section>`;
+}
+
 // Collect a project's images (cover first, then gallery), de-duplicated.
 function collectImages(project) {
   const seen = new Set();
@@ -291,6 +340,11 @@ function buildAppDetailMarkup(project) {
   const images = collectImages(project);
   const altText = escapeHtml(project.heroTitle || project.title || '');
 
+  const logoHtml = project.logo
+    ? `<img class="project-detail__logo" src="${imageUrl(project.logo)}" alt="${altText} logo" onerror="this.remove()" />`
+    : '';
+  const badgesHtml = buildStoreBadges(project);
+  const creditsHtml = buildCredits(project);
   const eyebrow = project.category
     ? `<p class="project-detail__eyebrow">${escapeHtml(project.category)}</p>`
     : '';
@@ -330,15 +384,18 @@ function buildAppDetailMarkup(project) {
     <div class="fullscreen-panel__content project-detail project-detail--stacked">
       <header class="project-detail__hero">
         <div class="project-detail__hero-copy">
+          ${logoHtml}
           ${eyebrow}
           <h1 class="project-detail__title"${titleFontStyle}>${escapeHtmlMultiline(project.heroTitle || project.title)}</h1>
           ${subtitle}
+          ${badgesHtml}
           ${ctasHtml ? `<div class="project-detail__ctas">${ctasHtml}</div>` : ''}
         </div>
         ${leadMedia}
       </header>
       ${stripHtml}
       ${aboutHtml}
+      ${creditsHtml}
     </div>
   `;
 }

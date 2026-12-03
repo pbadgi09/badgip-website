@@ -72,6 +72,14 @@ struct WhmsycodeAppEditorView: View {
 
                     EditorCard(title: "Images") {
                         WhmsycodeImageField(
+                            label: "App logo (optional — shown above the eyebrow)",
+                            storedPath: $content.logo,
+                            service: service,
+                            maxDimension: 512,
+                            repoPath: { "\(slug)/img/\($0)" },
+                            storedPathBuilder: { "/\(slug)/img/\($0)" }
+                        )
+                        WhmsycodeImageField(
                             label: "Hero mockup (vertical phone photo)",
                             storedPath: $content.heroImage,
                             service: service,

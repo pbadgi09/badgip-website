@@ -1067,12 +1067,59 @@
 
 .project-detail__hero,
 .project-detail__strip-wrap,
-.project-detail__about {
+.project-detail__about,
+.project-detail__credits {
   max-width: 1080px;
   margin: 0 auto;
   padding-left: clamp(var(--space-6), 4vw, var(--space-16));
   padding-right: clamp(var(--space-6), 4vw, var(--space-16));
 }
+
+/* Optional app logo above the eyebrow — app-icon squircle, left-aligned in
+   the hero-copy flex column. renderApp emits it only when the project has one. */
+.project-detail__logo {
+  align-self: flex-start;
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-elevated);
+}
+
+/* Dedicated store CTAs: official badges + a GitHub pill, above the generic
+   ctas[] row. */
+.project-detail__badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+.project-detail__badge { display: inline-flex; border-radius: 9px; transition: transform var(--duration-fast) var(--ease-out); }
+.project-detail__badge:hover { transform: translateY(-2px); }
+.project-detail__badge img { display: block; height: 48px; width: auto; }
+.project-detail__badge--github svg { width: 20px; height: 20px; }
+
+/* Credits — matches the About block's rhythm. */
+.project-detail__credits { padding-bottom: var(--space-24); }
+.project-detail__credits-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.project-detail__credit { color: var(--color-text-dim); }
+.project-detail__credit-prefix { color: var(--color-text-dim); }
+.project-detail__credit-name { color: var(--color-text); font-weight: 600; }
+.project-detail__credit-link {
+  color: var(--color-accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+.project-detail__credit-link:hover { text-decoration: underline; text-underline-offset: 2px; }
 
 .project-detail__hero {
   display: grid;

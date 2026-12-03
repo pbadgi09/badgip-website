@@ -20,6 +20,30 @@ struct ProjectCTA: Identifiable, Codable, Equatable {
     }
 }
 
+// One credit line on a project's detail page, e.g. "Logo by: Person A" where
+// the prefix ("Logo by:") is plain text and the name ("Person A") links to
+// `href`. Mirrors ProjectCTA's manual Firebase (de)serialization. Field keys
+// here must match what js/render-projects.js reads.
+struct ProjectCredit: Identifiable, Codable, Equatable {
+    var id: String = UUID().uuidString
+    var prefix: String = ""
+    var name: String = ""
+    var href: String = ""
+
+    var asDictionary: [String: Any] {
+        ["id": id, "prefix": prefix, "name": name, "href": href]
+    }
+
+    static func from(_ dict: [String: Any]) -> ProjectCredit {
+        ProjectCredit(
+            id: dict["id"] as? String ?? UUID().uuidString,
+            prefix: dict["prefix"] as? String ?? "",
+            name: dict["name"] as? String ?? "",
+            href: dict["href"] as? String ?? ""
+        )
+    }
+}
+
 // One tile in the right-column Pinterest-style mosaic. `type` discriminates:
 // "carousel" (swipeable project images), "video" (YouTube embed), "tags"
 // (the project's tag chips), or a generic "text" / "image" / "both" tile.
@@ -96,6 +120,16 @@ struct Project: Identifiable, Codable, Equatable {
     var youtubeUrl: String = ""
     var liveUrl: String = ""
     var repoUrl: String = ""
+    // Dedicated store/source links, rendered as official badges + a "View on
+    // GitHub" pill in the detail hero (see js/render-projects.js). Separate
+    // from the generic `ctas` list, which still handles any other buttons.
+    var appStoreUrl: String = ""
+    var googlePlayUrl: String = ""
+    var githubUrl: String = ""
+    // Optional app logo (stored image path), shown above the eyebrow.
+    var logo: String = ""
+    // Optional "Logo by: Person A"-style credit lines shown below the About section.
+    var credits: [ProjectCredit] = []
     var featured: Bool = false
     var order: Int = 0
     var status: String = "draft" // "draft" | "published"
@@ -126,7 +160,7 @@ struct Project: Identifiable, Codable, Equatable {
     /// mosaic tile images) — used for reference-safe cleanup on delete so
     /// tile/carousel images aren't left orphaned.
     var allImagePaths: [String] {
-        var paths = [coverImage] + gallery
+        var paths = [coverImage, logo] + gallery
         for tile in tiles {
             if !tile.image.isEmpty { paths.append(tile.image) }
             paths.append(contentsOf: tile.images)
@@ -146,6 +180,11 @@ struct Project: Identifiable, Codable, Equatable {
             "youtubeUrl": youtubeUrl,
             "liveUrl": liveUrl,
             "repoUrl": repoUrl,
+            "appStoreUrl": appStoreUrl,
+            "googlePlayUrl": googlePlayUrl,
+            "githubUrl": githubUrl,
+            "logo": logo,
+            "credits": credits.map { $0.asDictionary },
             "featured": featured,
             "order": order,
             "status": status,
@@ -177,6 +216,10 @@ struct Project: Identifiable, Codable, Equatable {
             youtubeUrl: dict["youtubeUrl"] as? String ?? "",
             liveUrl: dict["liveUrl"] as? String ?? "",
             repoUrl: dict["repoUrl"] as? String ?? "",
+            appStoreUrl: dict["appStoreUrl"] as? String ?? "",
+            googlePlayUrl: dict["googlePlayUrl"] as? String ?? "",
+            githubUrl: dict["githubUrl"] as? String ?? "",
+            logo: dict["logo"] as? String ?? "",
             featured: dict["featured"] as? Bool ?? false,
             order: dict["order"] as? Int ?? 0,
             status: dict["status"] as? String ?? "draft",
@@ -196,6 +239,9 @@ struct Project: Identifiable, Codable, Equatable {
         }
         if let items = dict["tiles"] as? [[String: Any]] {
             project.tiles = items.map { ProjectTile.from($0) }
+        }
+        if let items = dict["credits"] as? [[String: Any]] {
+            project.credits = items.map { ProjectCredit.from($0) }
         }
         return project
     }

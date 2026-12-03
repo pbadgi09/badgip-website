@@ -114,6 +114,21 @@ struct ProjectEditView: View {
                     .foregroundStyle(.secondary)
                 ImageUploadView(project: $project, onImageRemoved: { pendingImageDeletions.append($0) })
                 LabeledField(label: "YouTube URL (optional)", text: $project.youtubeUrl)
+                Divider()
+                Text("App logo (optional) — shown above the eyebrow on the detail page.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                SingleImageUploadView(
+                    path: $project.logo,
+                    buttonLabel: "Set Logo",
+                    thumbnailWidth: 64,
+                    thumbnailHeight: 64,
+                    thumbnailCornerRadius: 14,
+                    repoPath: { ImagePathBuilder.repoPath(slug: project.slug, filename: $0) },
+                    storedPath: { ImagePathBuilder.storedPath(slug: project.slug, filename: $0) },
+                    commitMessage: { "Add logo for project \(project.slug): \($0)" },
+                    onReplaced: { pendingImageDeletions.append($0) }
+                )
             }
 
             EditorCard(title: "Look (optional — overrides the site default for this project's detail view)", collapsible: true, initiallyExpanded: false) {
@@ -126,6 +141,22 @@ struct ProjectEditView: View {
                 LabeledField(label: "Live URL", text: $project.liveUrl)
                 LabeledField(label: "Live Site button label (optional, defaults to \"Live Site\")", text: $project.liveButtonLabel)
                 LabeledField(label: "Repo URL", text: $project.repoUrl)
+            }
+
+            EditorCard(title: "Store links") {
+                Text("Rendered as official App Store / Google Play badges and a \u{201c}View on GitHub\u{201d} pill in the detail hero.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                LabeledField(label: "App Store URL", text: $project.appStoreUrl)
+                LabeledField(label: "Google Play URL", text: $project.googlePlayUrl)
+                LabeledField(label: "GitHub URL", text: $project.githubUrl)
+            }
+
+            EditorCard(title: "Credits") {
+                Text("Optional \u{201c}Logo by: Person A\u{201d}-style lines shown below the About section. Leave the link blank for plain text.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                CreditListEditor(credits: $project.credits)
             }
 
             EditorCard(title: "Detail layout — left column", collapsible: true, initiallyExpanded: false) {
