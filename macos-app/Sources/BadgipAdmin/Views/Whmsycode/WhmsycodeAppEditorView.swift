@@ -53,6 +53,7 @@ struct WhmsycodeAppEditorView: View {
                     EditorCard(title: "Store links") {
                         LabeledField(label: "App Store URL", text: $content.appStoreUrl)
                         LabeledField(label: "Google Play URL", text: $content.googlePlayUrl)
+                        LabeledField(label: "GitHub URL (shows a \u{201C}View on GitHub\u{201D} button)", text: $content.githubUrl)
                         LabeledField(label: "Support email", text: $content.supportEmail)
                     }
 
@@ -117,6 +118,28 @@ struct WhmsycodeAppEditorView: View {
                             content.features.append(WhmsycodeFeature())
                         } label: {
                             Label("Add feature", systemImage: "plus")
+                        }
+                        .buttonStyle(.badgipSecondary)
+                    }
+
+                    EditorCard(title: "How it works") {
+                        WhmsycodeMarkdownField(
+                            slug: slug,
+                            service: service,
+                            howItWorksUrl: $content.howItWorksUrl
+                        )
+                    }
+
+                    EditorCard(title: "Credits") {
+                        ForEach($content.credits) { $credit in
+                            WhmsycodeCreditRowEditor(credit: $credit) {
+                                content.credits.removeAll { $0.id == credit.id }
+                            }
+                        }
+                        Button {
+                            content.credits.append(WhmsycodeCredit())
+                        } label: {
+                            Label("Add credit", systemImage: "plus")
                         }
                         .buttonStyle(.badgipSecondary)
                     }

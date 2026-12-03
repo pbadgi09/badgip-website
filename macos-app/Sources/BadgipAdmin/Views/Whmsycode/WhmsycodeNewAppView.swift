@@ -155,7 +155,6 @@ struct WhmsycodeNewAppView: View {
                 <div class="nav-links">
                   <a href="/#apps">Apps</a>
                   <a href="mailto:hello@whmsycode.com" data-support-email>Contact</a>
-                  <a class="btn-primary" id="nav-download" href="#">Download</a>
                 </div>
               </nav>
             </header>
@@ -169,14 +168,13 @@ struct WhmsycodeNewAppView: View {
                   </h1>
                   <p class="hero-subtitle" id="hero-subtitle"></p>
                   <div class="hero-actions">
-                    <div class="store-badges">
-                      <a class="store-icon" id="store-apple" href="#" aria-label="Download on the App Store">
-                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.05 12.04c-.03-2.9 2.37-4.29 2.48-4.36-1.35-1.98-3.46-2.25-4.21-2.28-1.79-.18-3.5 1.05-4.41 1.05-.91 0-2.31-1.03-3.8-1-1.96.03-3.77 1.14-4.78 2.9-2.04 3.54-.52 8.78 1.46 11.65.97 1.4 2.12 2.97 3.63 2.91 1.46-.06 2.01-.94 3.77-.94 1.76 0 2.26.94 3.8.91 1.57-.03 2.56-1.42 3.52-2.83 1.11-1.62 1.57-3.19 1.59-3.27-.03-.01-3.05-1.17-3.08-4.64zM14.2 4.56c.8-.98 1.35-2.33 1.2-3.69-1.16.05-2.57.78-3.4 1.75-.74.86-1.39 2.25-1.22 3.57 1.3.1 2.62-.66 3.42-1.63z"/></svg>
-                      </a>
-                      <a class="store-icon" id="store-google" href="#" aria-label="Get it on Google Play">
-                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 20.5V3.5c0-.86.93-1.4 1.66-.96l14.49 8.5c.72.42.72 1.46 0 1.88l-14.49 8.5C3.93 21.9 3 21.36 3 20.5z"/></svg>
-                      </a>
-                    </div>
+                    <!-- Download CTAs (App Store / Google Play badges, GitHub pill) filled by renderApp from content.json. -->
+                    <div class="store-badges" id="store-badges"></div>
+                    <!-- Shown by renderApp only when content.json sets howItWorksUrl. -->
+                    <button class="how-it-works-toggle" id="how-it-works-toggle" type="button" aria-controls="how-it-works" aria-expanded="false" hidden>
+                      How it works?
+                      <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
                   </div>
                 </div>
                 <div class="hero-media hero-media--phone">
@@ -185,12 +183,23 @@ struct WhmsycodeNewAppView: View {
                   </div>
                 </div>
               </section>
+              <!-- Collapsible "How it works" — body rendered by renderApp from content.json's howItWorksUrl (.md). -->
+              <section class="container how-it-works" id="how-it-works" aria-hidden="true">
+                <div class="how-it-works-inner">
+                  <div class="how-it-works-content" id="how-it-works-content"></div>
+                </div>
+              </section>
               <section class="container section-media">
                 <div class="screenshot-strip" id="screenshot-strip" data-reveal-stagger></div>
               </section>
               <section class="container section" id="features-section">
                 <h2 class="section-heading reveal">What it does</h2>
                 <div class="app-grid" id="features-grid" data-reveal-stagger></div>
+              </section>
+              <!-- Credits — populated by renderApp from content.json's "credits". Hidden when empty. -->
+              <section class="container section credits-section" id="credits-section" style="display:none">
+                <h2 class="section-heading reveal">Credits</h2>
+                <ul class="credits-list" id="credits-list"></ul>
               </section>
             </main>
             <footer class="footer container">
