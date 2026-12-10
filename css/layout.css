@@ -2268,3 +2268,76 @@
   }
 }
 
+
+/* ---------- UI polish pass (uncheap-the-ui) ---------- */
+
+/* One icon family: the form's line icons match the theme toggle's stroke. */
+.form-field__input-icon svg.form-field__icon {
+  width: 16px;
+  height: 16px;
+  color: var(--color-text-faint);
+  transition: color var(--duration-fast) var(--ease-out);
+}
+.form-field__input-icon:focus-within svg.form-field__icon {
+  color: var(--color-accent-dim);
+}
+
+/* Helper text: one quiet line under a field / the submit button. */
+.form-field__hint,
+.contact-form__note {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--color-text-faint);
+}
+.contact-form-grid .contact-form__note {
+  grid-column: 1 / -1;
+  margin-top: calc(var(--space-2) * -1);
+}
+
+/* Social icons: one neutral tone at rest, the brand colour only on hover
+   or keyboard focus, so a row of mixed brand logos reads as one set. */
+.social-link img {
+  filter: grayscale(1);
+  opacity: 0.85;
+  transition: filter var(--duration-fast) var(--ease-out), opacity var(--duration-fast) var(--ease-out);
+}
+.social-link:hover img,
+.social-link:focus-visible img {
+  filter: none;
+  opacity: 1;
+}
+.social-link:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Contact panel with no saved info items (see renderContactAndFooter). */
+.contact-info-panel__fallback {
+  font-size: var(--fs-base);
+  line-height: 1.55;
+  color: var(--color-text);
+  max-width: 32ch;
+}
+.contact-info-panel__fallback--dim {
+  margin-top: var(--space-4);
+  font-size: var(--fs-sm);
+  color: var(--color-text-dim);
+}
+.contact-info-panel__socials {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-left: calc(var(--space-2) * -1);
+}
+
+/* Empty states: what this is, why it's empty, what to do now. */
+.projects__empty-title {
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--color-text);
+}
+.projects__empty .mono {
+  max-width: 42ch;
+}

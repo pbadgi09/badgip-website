@@ -54,7 +54,7 @@ export function renderYoutubeChannel(channel) {
     return;
   }
   link.href = channel.url;
-  document.getElementById('youtubeChannelName').textContent = channel.name || '';
+  document.getElementById('youtubeChannelName').textContent = channel.name ? `More on ${channel.name}` : 'More on YouTube';
 
   const avatar = document.getElementById('youtubeChannelAvatar');
   if (channel.avatarImage) {
@@ -67,39 +67,55 @@ export function renderYoutubeChannel(channel) {
   link.hidden = false;
 }
 
+// Featured video (the newest, large) plus a grid of the rest. Each one
+// swaps its thumbnail for the YouTube player in place when played.
 export function renderYoutubeCarousel(allVideos) {
-  const videos = allVideos.slice(0, MAX_YOUTUBE_VIDEOS);
-  const carousel = document.getElementById('youtubeCarousel');
-  carousel.innerHTML = '';
+  const videos = allVideos
+    .slice(0, MAX_YOUTUBE_VIDEOS)
+    .map((video) => ({ ...video, videoId: youtubeVideoId(video.url) }))
+    .filter((video) => video.videoId);
+  const wall = document.getElementById('youtubeCarousel');
+  wall.innerHTML = '';
 
   if (videos.length === 0) {
-    carousel.innerHTML = '<p class="mono" style="color: var(--color-text-dim)">No videos yet.</p>';
+    wall.innerHTML = `
+      <div class="projects__empty">
+        <p class="projects__empty-title">No videos yet</p>
+        <p class="mono">New videos will show up here as soon as they're out.</p>
+      </div>`;
     return;
   }
 
-  videos.forEach((video) => {
-    const videoId = youtubeVideoId(video.url);
-    if (!videoId) return;
-
+  videos.forEach((video, i) => {
+    const featured = i === 0;
+    const thumb = `https://img.youtube.com/vi/${video.videoId}/${featured ? 'maxresdefault' : 'hqdefault'}.jpg`;
     const card = document.createElement('div');
-    card.className = 'youtube-card reveal';
+    card.className = `youtube-card${featured ? ' youtube-card--featured' : ''} reveal`;
     card.innerHTML = `
       <div class="youtube-card__media">
-        <img src="https://img.youtube.com/vi/${videoId}/hqdefault.jpg" alt="${escapeHtml(video.title)}" loading="lazy" />
+        <img src="${thumb}" alt="" loading="${featured ? 'eager' : 'lazy'}" />
         <button class="youtube-card__play" aria-label="Play ${escapeHtml(video.title)}">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
         </button>
       </div>
       <p class="youtube-card__title">${escapeHtml(video.title)}</p>
     `;
+    const img = card.querySelector('img');
+    // Not every upload has a max-res thumbnail; YouTube serves a 120px
+    // grey placeholder instead of a 404, so check the real width too.
+    img.addEventListener('load', () => {
+      if (featured && img.naturalWidth < 200) img.src = `https://img.youtube.com/vi/${video.videoId}/hqdefault.jpg`;
+    });
+    img.addEventListener('error', () => {
+      img.src = `https://img.youtube.com/vi/${video.videoId}/hqdefault.jpg`;
+    }, { once: true });
 
-    const playButton = card.querySelector('.youtube-card__play');
-    playButton.addEventListener('click', () => {
+    card.querySelector('.youtube-card__play').addEventListener('click', () => {
       const media = card.querySelector('.youtube-card__media');
-      media.innerHTML = `<iframe src="https://www.youtube.com/embed/${videoId}?autoplay=1" title="${escapeHtml(video.title)}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+      media.innerHTML = `<iframe src="https://www.youtube.com/embed/${video.videoId}?autoplay=1" title="${escapeHtml(video.title)}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
     });
 
-    carousel.appendChild(card);
+    wall.appendChild(card);
   });
 }
 
@@ -112,10 +128,12 @@ export function renderBlogGrid(allPosts) {
   const list = document.getElementById('blogGrid');
   list.innerHTML = '';
 
-  if (posts.length === 0) {
-    list.innerHTML = '<p class="mono" style="color: var(--color-text-dim)">No posts yet.</p>';
-    return;
-  }
+  // No posts yet: hide the Blog section and its nav link entirely rather
+  // than showing an empty page (CSS hides [data-empty]).
+  const section = list.closest('section');
+  const navItem = section && document.querySelector(`#navList a[data-nav-link="${section.id}"]`)?.closest('li');
+  [section, navItem].forEach((el) => el?.toggleAttribute('data-empty', posts.length === 0));
+  if (posts.length === 0) return;
 
   posts.forEach((post) => {
     const title = firstValueOfType(post.sections, 'title') || 'Untitled';

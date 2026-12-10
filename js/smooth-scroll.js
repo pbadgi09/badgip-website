@@ -14,50 +14,35 @@ function resolveScrollTarget(hash) {
   return document.querySelector(`[id^="${id}-"]`);
 }
 
+// Native scrolling: the wheel and trackpad move the page directly, with no
+// smoothing layer catching up afterwards (Lenis was removed because it made
+// the whole site feel a beat behind). In-page links still glide to their
+// section, offset for the floating nav. One delegated listener covers links
+// rendered later from Firebase data too.
 export function initSmoothScroll() {
-  if (!window.Lenis || !window.gsap || !window.ScrollTrigger) return null;
-
-  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (prefersReducedMotion) return null;
-
-  // Short duration + a fast-decelerating cubic ease-out reads as "snappy"
-  // rather than the heavier, slower-settling feel a longer duration or an
-  // expo curve gives — the scroll should feel like it's keeping up with
-  // the wheel, not gliding on its own after you've stopped.
-  const lenis = new window.Lenis({
-    duration: 0.45,
-    easing: (t) => 1 - Math.pow(1 - t, 2.5),
-    smoothWheel: true,
-    wheelMultiplier: 1.4,
-    touchMultiplier: 2,
-  });
-
-  // Exposed so modal/overlay code (scroll-lock.js) can stop/start Lenis
-  // around opening a full-screen panel — toggling body's overflow while
-  // Lenis keeps recalculating its scroll dimensions on its own RAF loop is
-  // what was causing scroll-reveal animations to spuriously reverse.
-  window.__lenis = lenis;
-
-  lenis.on('scroll', window.ScrollTrigger.update);
-
-  window.gsap.ticker.add((time) => {
-    lenis.raf(time * 1000);
-  });
-  window.gsap.ticker.lagSmoothing(0);
-
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const nav = document.getElementById('siteNav');
 
-  document.querySelectorAll('a[href^="#"]').forEach((link) => {
-    link.addEventListener('click', (e) => {
-      const id = link.getAttribute('href');
-      const target = resolveScrollTarget(id);
-      if (target) {
-        e.preventDefault();
-        const navOffset = nav ? nav.offsetHeight + 16 : 20;
-        lenis.scrollTo(target, { offset: -navOffset });
-      }
-    });
+  document.addEventListener('click', (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    const link = e.target.closest?.('a[href^="#"]');
+    if (!link) return;
+    const hash = link.getAttribute('href');
+    // #project/<slug> opens a project panel via hashchange, not a scroll.
+    if (hash.length < 2 || hash.includes('/')) return;
+    let target;
+    try {
+      target = resolveScrollTarget(hash);
+    } catch {
+      return;
+    }
+    if (!target) return;
+    e.preventDefault();
+    const navOffset = nav ? nav.offsetHeight + 16 : 20;
+    const top = target.getBoundingClientRect().top + window.scrollY - navOffset;
+    window.scrollTo({ top, behavior: reducedMotion ? 'auto' : 'smooth' });
+    history.replaceState(null, '', hash);
   });
 
-  return lenis;
+  return null;
 }

@@ -57,100 +57,69 @@ function renderProfessionalTimeline(bio, timelineEntries, fontSize, highlights) 
   });
 }
 
-// Personal timeline: a real zigzag timeline (a continuous strip with a dot
-// per item, content alternating above/below — see .timeline-horizontal in
-// css/layout.css) mixing plain location/milestone entries with
-// blog-post-linked ones (TimelineEntry.blogRef), in whatever order the mac
-// app's drag-to-reorder left them in. Horizontally scrollable since the
-// list is unbounded, unlike the reference design it's modeled on.
+// Personal timeline as a scrapbook trail of postcards: each place or
+// milestone (and any blog-linked entry, which opens its post) is a small
+// card with its picture, years and a line of text, slightly tilted and
+// joined by a dashed line. Order is whatever the mac app's drag-to-reorder
+// left them in.
 function renderPersonalTimeline(bio, timelineEntries, fontSize, highlights, blogPosts) {
   renderBio('personal', bio, fontSize, highlights);
 
   const timelineEl = document.getElementById('timeline-personal');
   if (!timelineEl) return;
 
-  const track = document.createElement('div');
-  track.className = 'timeline-horizontal__track';
-
   const postsById = new Map(blogPosts.map((p) => [p.id, p]));
-  // Index only advances for items actually rendered (a blogRef pointing at
-  // a missing/unpublished post is skipped) so the above/below alternation
-  // never has a silent gap in it.
   let index = 0;
   (timelineEntries || []).forEach((entry) => {
     let item;
     if (entry.blogRef) {
       const post = postsById.get(entry.blogRef);
       if (!post) return;
-      item = buildBlogTimelineItem(post, index);
+      item = buildBlogPostcard(post, index);
     } else {
-      item = buildLocationTimelineItem(entry, index);
+      item = buildPostcard(entry, index);
     }
-    track.appendChild(item);
+    timelineEl.appendChild(item);
     index += 1;
   });
-
-  timelineEl.appendChild(track);
 }
 
-// Image sits above year/title, per how this section is meant to read —
-// but is omitted entirely (not a placeholder box) when there's no image,
-// so an entry without one is simply shorter, not full of empty space.
-function timelineItemMedia(imagePath) {
-  if (!imagePath) return '';
-  return `<div class="timeline-item__media"><img src="${resolveUrl(imagePath)}" alt="" loading="lazy" onerror="this.closest('.timeline-item__media').remove();" /></div>`;
+function postcardMedia(imagePath) {
+  if (!imagePath) return '<div class="postcard__media postcard__media--empty" aria-hidden="true"></div>';
+  return `<div class="postcard__media"><img src="${resolveUrl(imagePath)}" alt="" loading="lazy" onerror="this.parentElement.classList.add('postcard__media--empty'); this.remove();" /></div>`;
 }
 
-// Builds the shared above/dot/below skeleton every timeline item uses —
-// `content` (already-built inner HTML) goes on whichever side `index`'s
-// parity puts it on; the other side stays an empty (but still
-// flex-sized) sibling, which is what keeps every item's dot vertically
-// centered on the shared line regardless of how tall its neighbors'
-// content is (see the flex layout in css/layout.css).
-function timelineItemSkeleton(content, index) {
-  const isAbove = index % 2 === 0;
-  return `
-    <div class="timeline-item__above">${isAbove ? content : ''}</div>
-    <div class="timeline-item__dot-row"><span class="timeline-item__dot"></span></div>
-    <div class="timeline-item__below">${isAbove ? '' : content}</div>
+function buildPostcard(entry, index) {
+  const item = document.createElement('li');
+  item.className = 'postcard reveal';
+  item.style.setProperty('--tilt', TILTS[index % TILTS.length]);
+  item.innerHTML = `
+    ${postcardMedia(entry.logo)}
+    <span class="postcard__year mono">${escapeHtml(formatYearRange(entry))}</span>
+    <h3 class="postcard__title">${escapeHtml(entry.title)}</h3>
+    ${entry.description ? `<p class="postcard__desc">${escapeHtml(entry.description)}</p>` : ''}
   `;
-}
-
-function buildLocationTimelineItem(entry, index) {
-  const content = `
-    ${timelineItemMedia(entry.logo)}
-    <span class="timeline-item__year mono">${escapeHtml(formatYearRange(entry))}</span>
-    <h3 class="timeline-item__title">${escapeHtml(entry.title)}</h3>
-    ${entry.description ? `<p class="timeline-item__description">${escapeHtml(entry.description)}</p>` : ''}
-  `;
-  const item = document.createElement('div');
-  item.className = 'timeline-item reveal';
-  item.innerHTML = timelineItemSkeleton(content, index);
   return item;
 }
 
-function buildBlogTimelineItem(post, index) {
+function buildBlogPostcard(post, index) {
   const title = firstValueOfType(post.sections, 'title') || 'Untitled';
-  const content = `
-    ${timelineItemMedia(post.coverImage)}
-    ${post.timelineYear ? `<span class="timeline-item__year mono">${escapeHtml(post.timelineYear)}</span>` : ''}
-    <h3 class="timeline-item__title">${escapeHtml(title)}</h3>
+  const item = document.createElement('li');
+  item.className = 'postcard postcard--blog reveal';
+  item.style.setProperty('--tilt', TILTS[index % TILTS.length]);
+  item.innerHTML = `
+    <button type="button" class="postcard__open">
+      ${postcardMedia(post.coverImage)}
+      ${post.timelineYear ? `<span class="postcard__year mono">${escapeHtml(post.timelineYear)}</span>` : ''}
+      <h3 class="postcard__title">${escapeHtml(title)}</h3>
+      <span class="postcard__desc">Read the post →</span>
+    </button>
   `;
-  const item = document.createElement('div');
-  item.className = 'timeline-item timeline-item--blog reveal';
-  item.tabIndex = 0;
-  item.setAttribute('role', 'button');
-  item.innerHTML = timelineItemSkeleton(content, index);
-  const open = () => openBlogDetail(post, item);
-  item.addEventListener('click', open);
-  item.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      open();
-    }
-  });
+  item.querySelector('.postcard__open').addEventListener('click', () => openBlogDetail(post, item));
   return item;
 }
+
+const TILTS = ['-1.6deg', '1.2deg', '-0.6deg', '1.8deg'];
 
 function formatYearRange(entry) {
   return entry.endYear ? `${entry.year} – ${entry.endYear}` : entry.year;

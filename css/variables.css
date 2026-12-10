@@ -5,10 +5,10 @@
      other --color-* token is derived from these four with color-mix() so a
      custom palette picked in the macOS app always stays internally
      coherent instead of needing every shade configured by hand. */
-  --color-bg: #ffffff;
-  --color-text: #0a0a0a;
-  --color-accent: #3effa3;
-  --color-border: #e2e2e2;
+  --color-bg: #f6f1ea;
+  --color-text: #1c1714;
+  --color-accent: #b9502a;
+  --color-border: #e6dccf;
 
   --color-bg-elevated: color-mix(in srgb, var(--color-bg) 96%, var(--color-text));
   --color-bg-elevated-2: color-mix(in srgb, var(--color-bg) 92%, var(--color-text));
@@ -25,8 +25,8 @@
      overlay) — these sit on top of arbitrary page content so they need
      their own light/dark-appropriate translucent fill rather than a solid
      --color-bg, which would look like an opaque box instead of a blur. */
-  --color-surface-glass: rgba(255, 255, 255, 0.85);
-  --color-surface-glass-strong: rgba(255, 255, 255, 0.98);
+  --color-surface-glass: color-mix(in srgb, var(--color-bg) 82%, transparent);
+  --color-surface-glass-strong: color-mix(in srgb, var(--color-bg) 97%, transparent);
 
   /* Type */
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -62,8 +62,8 @@
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --duration-fast: 0.2s;
-  --duration-base: 0.4s;
-  --duration-slow: 0.8s;
+  --duration-base: 0.25s;
+  --duration-slow: 0.4s;
 
   --radius-sm: 4px;
   --radius-md: 10px;
@@ -81,11 +81,8 @@
    settings load, same mechanism as the light values above). Kept in sync
    with the Swift-side ThemePalette defaults in SiteSettings.swift. */
 :root[data-theme='dark'] {
-  --color-bg: #0a0a0c;
-  --color-text: #f5f5f5;
-  --color-accent: #3effa3;
-  --color-border: #2a2a30;
-
-  --color-surface-glass: rgba(20, 20, 24, 0.85);
-  --color-surface-glass-strong: rgba(14, 14, 18, 0.98);
+  --color-bg: #16120f;
+  --color-text: #f2ebe1;
+  --color-accent: #e3784f;
+  --color-border: #2f2722;
 }

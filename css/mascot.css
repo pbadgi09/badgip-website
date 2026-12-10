@@ -1,0 +1,162 @@
+/* ---------- Interactive clay mascot (js/mascot.js) ----------
+   Two stacked layers: the cursor-follower stills and the Masko canvas
+   player; js/mascot.js flips [data-layer] and they crossfade.
+   Two placements: .is-hero (large, over #heroStage, scrolls with the page)
+   and .is-docked (small, fixed bottom-right). */
+
+.mascot {
+  --mascot-size: 168px;
+  z-index: calc(var(--z-mode-switch) + 1);
+  width: var(--mascot-size);
+  height: var(--mascot-size);
+  pointer-events: none;
+}
+
+.mascot.is-hero {
+  --mascot-size: var(--hero-size, 360px);
+  position: absolute;
+  top: var(--hero-y, 20vh);
+  left: var(--hero-x, 60vw);
+  z-index: 1;
+  animation: mascotIn 0.6s var(--ease-out) both;
+}
+
+.mascot.is-docked {
+  position: fixed;
+  right: var(--space-6);
+  bottom: var(--space-6);
+  animation: mascotDock 0.55s var(--ease-out) both;
+  transition: width var(--duration-base) var(--ease-out), height var(--duration-base) var(--ease-out),
+    opacity var(--duration-base) var(--ease-out), visibility var(--duration-base);
+}
+
+.mascot.is-docked.is-compact {
+  --mascot-size: 96px;
+}
+
+.mascot.is-docked.is-dismissed {
+  opacity: 0;
+  visibility: hidden;
+}
+
+@keyframes mascotIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes mascotDock {
+  from { opacity: 0; transform: translateY(24px) scale(0.6); }
+  to { opacity: 1; transform: none; }
+}
+
+.mascot__stage {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+  /* Soft contact shadow so the figure sits on the page in light and dark. */
+  filter: drop-shadow(0 14px 22px color-mix(in srgb, var(--color-text) 16%, transparent));
+  transition: transform var(--duration-base) var(--ease-out);
+}
+
+.mascot__stage:hover {
+  transform: translateY(-3px);
+}
+
+.mascot__stage:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+  border-radius: var(--radius-lg);
+}
+
+.mascot__layer {
+  position: absolute;
+  inset: 0;
+  display: block;
+  transition: opacity 180ms ease;
+  /* The figure is cropped at the chest: fade that edge out instead of
+     ending on a hard horizontal line. */
+  -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent 99%);
+  mask-image: linear-gradient(to bottom, #000 78%, transparent 99%);
+}
+
+/* Nine gaze stills stacked; js/mascot.js puts .is-on on the one facing
+   the cursor and they crossfade quickly. */
+.mascot__layer--follow img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity 120ms ease-out;
+  user-select: none;
+  pointer-events: none;
+}
+.mascot__layer--follow img.is-on {
+  opacity: 1;
+}
+
+.mascot[data-layer='follow'] .mascot__layer--player,
+.mascot[data-layer='player'] .mascot__layer--follow {
+  opacity: 0;
+}
+
+/* "Hide" only applies to the docked mascot. */
+.mascot__dismiss {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-glass-strong);
+  color: var(--color-text-dim);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  pointer-events: auto;
+  opacity: 0;
+  transition: opacity var(--duration-base) var(--ease-out);
+}
+
+.mascot.is-hero .mascot__dismiss {
+  display: none;
+}
+
+.mascot.is-docked:hover .mascot__dismiss,
+.mascot__dismiss:focus-visible {
+  opacity: 1;
+}
+
+@media (max-width: 720px) {
+  .mascot.is-docked,
+  .mascot.is-docked.is-compact {
+    --mascot-size: 96px;
+    right: var(--space-3);
+    bottom: calc(var(--space-16) + var(--space-4)); /* clear the mode switch */
+  }
+  .mascot.is-docked .mascot__dismiss {
+    opacity: 1;
+    width: 20px;
+    height: 20px;
+    font-size: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mascot.is-hero,
+  .mascot.is-docked {
+    animation: none;
+  }
+  .mascot__layer,
+  .mascot__stage {
+    transition: none;
+  }
+}

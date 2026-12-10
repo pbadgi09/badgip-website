@@ -1,67 +1,15 @@
-// `readyPromise` is the real data-fetch promise (Firebase settings/about/etc)
-// — the preloader used to run a fixed ~1.75s animation regardless of how
-// fast the actual load was, which meant it was still blocking the page on
-// a fast connection where the data was ready in a few hundred ms. Now the
-// counter climbs toward 90% over a short capped runway (so it never looks
-// instant/jarring), then jumps to 100% and fades the moment the real data
-// arrives — so a fast load reveals fast, and a slow one still shows
-// believable progress instead of stalling silently.
-export function initPreloader(readyPromise) {
-  return new Promise((resolve) => {
-    const preloader = document.getElementById('preloader');
-    const digit = document.getElementById('preloaderDigit');
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    if (prefersReducedMotion || !window.gsap) {
-      preloader.classList.add('is-hidden');
-      resolve();
-      return;
-    }
-
-    const counter = { value: 0 };
-    const setDigit = () => {
-      digit.textContent = String(Math.floor(counter.value)).padStart(2, '0');
-    };
-
-    const climbTween = window.gsap.to(counter, {
-      value: 90,
-      duration: 0.9,
-      ease: 'power1.out',
-      onUpdate: setDigit,
-    });
-
-    const minShown = new Promise((r) => setTimeout(r, 300));
-    Promise.all([readyPromise || Promise.resolve(), minShown]).then(() => {
-      climbTween.kill();
-      window.gsap.to(counter, {
-        value: 100,
-        duration: 0.2,
-        ease: 'power1.out',
-        onUpdate: setDigit,
-        onComplete: () => {
-          window.gsap.to(preloader, {
-            opacity: 0,
-            duration: 0.35,
-            onComplete: () => {
-              preloader.classList.add('is-hidden');
-              resolve();
-            },
-          });
-        },
-      });
-    });
-  });
-}
-
 export function initHeroEntrance() {
   if (!window.gsap) return;
-  const tl = window.gsap.timeline({ defaults: { ease: 'power3.out', duration: 0.9 } });
+  // Quick, overlapping entrance: everything is in place in ~0.55s.
+  const tl = window.gsap.timeline({ defaults: { ease: 'power2.out', duration: 0.35 } });
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) tl.timeScale(100);
   if (!document.getElementById('heroAvatar').hidden) {
-    tl.to('#heroAvatar', { opacity: 1, y: 0 });
+    tl.to('#heroAvatar', { opacity: 1, y: 0 }, 0);
   }
-  tl.to('#heroName', { opacity: 1, y: 0 }, '-=0.6')
-    .to('#heroDescription', { opacity: 1, y: 0 }, '-=0.6')
-    .to('.hero__cta-row', { opacity: 1, y: 0 }, '-=0.5');
+  tl.to('#heroGreeting', { opacity: 1, y: 0 }, 0)
+    .to('#heroName', { opacity: 1, y: 0 }, 0.05)
+    .to('#heroDescription', { opacity: 1, y: 0 }, 0.12)
+    .to('.hero__cta-row', { opacity: 1, y: 0 }, 0.18);
 }
 
 export function initScrollReveals() {
@@ -79,17 +27,17 @@ export function initScrollReveals() {
     indexByParent.set(parent, idx + 1);
     window.gsap.fromTo(
       el,
-      { opacity: 0, y: 32 },
+      { opacity: 0, y: 12 },
       {
         opacity: 1,
         y: 0,
-        duration: 0.8,
-        ease: 'power3.out',
-        delay: Math.min(idx * 0.05, 0.3),
+        duration: 0.4,
+        ease: 'power2.out',
+        delay: Math.min(idx * 0.04, 0.16),
         scrollTrigger: {
           trigger: el,
-          start: 'top 88%',
-          toggleActions: 'play none none reverse',
+          start: 'top 95%',
+          once: true,
         },
       }
     );

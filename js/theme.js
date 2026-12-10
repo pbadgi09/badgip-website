@@ -17,15 +17,25 @@ function setOrClear(prop, value) {
 // light/dark defaults — clearing a property (rather than leaving a stale
 // inline value from the *other* theme) whenever a color wasn't configured,
 // so an incompletely-set palette still falls back correctly per property.
+// Preview switch: open the site with ?palette=defaults to ignore the
+// colours saved in the admin app and see variables.css's built-in palette
+// (used to try a new palette before saving it in the app). Kept for the
+// tab's session so in-page navigation doesn't drop it.
+const PREVIEW_KEY = 'badgip.palettePreview';
+if (new URLSearchParams(location.search).get('palette') === 'defaults') {
+  sessionStorage.setItem(PREVIEW_KEY, '1');
+}
+const ignoreSavedPalette = sessionStorage.getItem(PREVIEW_KEY) === '1';
+
 function applyThemeColors(theme) {
-  const palette = currentSettings?.theme?.[theme] || {};
+  const palette = ignoreSavedPalette ? {} : currentSettings?.theme?.[theme] || {};
   setOrClear('--color-bg', palette.background);
   setOrClear('--color-text', palette.text);
   setOrClear('--color-accent', palette.accent);
   setOrClear('--color-border', palette.border);
 
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', palette.background || (theme === 'dark' ? '#0a0a0c' : '#ffffff'));
+  if (meta) meta.setAttribute('content', palette.background || (theme === 'dark' ? '#16120f' : '#f6f1ea'));
 }
 
 // Wired independent of settings having loaded yet — the toggle itself only

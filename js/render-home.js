@@ -24,17 +24,50 @@ function iconMarkup(icon) {
   return div.innerHTML;
 }
 
-// Shared by the hero CTA row and (previously) the footer. Social links are a
+// Known hosts → a readable name, so each icon link says where it goes
+// (for screen readers and the hover tooltip) instead of a generic label.
+const SOCIAL_NAMES = {
+  'linkedin.com': 'LinkedIn',
+  'github.com': 'GitHub',
+  'instagram.com': 'Instagram',
+  'youtube.com': 'YouTube',
+  'youtu.be': 'YouTube',
+  'x.com': 'X',
+  'twitter.com': 'X',
+  'medium.com': 'Medium',
+  'dribbble.com': 'Dribbble',
+  'behance.net': 'Behance',
+  'apps.apple.com': 'App Store',
+  'threads.net': 'Threads',
+  'mastodon.social': 'Mastodon',
+  'drive.google.com': 'Google Drive',
+  'docs.google.com': 'Google Docs',
+};
+
+function socialName(url) {
+  if (!url) return 'Link';
+  if (url.startsWith('mailto:')) return 'Email';
+  try {
+    const host = new URL(url).hostname.replace(/^www\./, '');
+    const match = Object.keys(SOCIAL_NAMES).find((h) => host === h || host.endsWith(`.${h}`));
+    return match ? SOCIAL_NAMES[match] : host;
+  } catch {
+    return 'Link';
+  }
+}
+
+// Shared by the hero CTA row and the contact panel. Social links are a
 // custom icon+url list; emojis, image URLs, and repo asset paths all work.
-function socialLinksHtml(links) {
+export function socialLinksHtml(links) {
   return (links || [])
-    .map(
-      (link) => `
-      <a class="social-link" href="${escapeHtml(link.url || '#')}" target="_blank" rel="noopener" aria-label="Social link">
+    .map((link) => {
+      const name = escapeHtml(socialName(link.url));
+      return `
+      <a class="social-link" href="${escapeHtml(link.url || '#')}" target="_blank" rel="noopener" aria-label="${name} (opens in a new tab)" title="${name}">
         ${iconMarkup(link.icon)}
       </a>
-    `
-    )
+    `;
+    })
     .join('');
 }
 
@@ -139,14 +172,26 @@ export function renderContactAndFooter(settings) {
   }
 
   const infoList = document.getElementById('contactInfoList');
-  infoList.innerHTML = (contact.infoItems || [])
-    .map(
-      (item) => `
+  const items = contact.infoItems || [];
+  if (items.length) {
+    infoList.innerHTML = items
+      .map(
+        (item) => `
       <div class="contact-info-item">
         <span class="contact-info-item__icon">${iconMarkup(item.icon)}</span>
         <span class="contact-info-item__label">${escapeHtml(item.label)}</span>
       </div>
     `
-    )
-    .join('');
+      )
+      .join('');
+  } else {
+    // No info items saved: never leave the panel as an empty box. Say how
+    // a message gets answered and offer the other ways to reach out.
+    const socials = socialLinksHtml(contact.socialLinks);
+    infoList.innerHTML = `
+      <p class="contact-info-panel__fallback">Send a message with the form and I'll reply by email.</p>
+      ${socials ? `<p class="contact-info-panel__fallback contact-info-panel__fallback--dim">Or find me here:</p>
+      <div class="contact-info-panel__socials">${socials}</div>` : ''}
+    `;
+  }
 }

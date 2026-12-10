@@ -104,7 +104,9 @@ export function renderProjects(projects) {
     grid.innerHTML = `
       <div class="projects__empty">
         <span class="projects__empty-icon" aria-hidden="true">✦</span>
-        <p class="mono">No projects published yet — check back soon.</p>
+        <p class="projects__empty-title">Projects are on their way</p>
+        <p class="mono">Nothing's published here yet. Want to hear what I'm building right now?</p>
+        <a href="#contact" class="btn btn--primary">Get in touch</a>
       </div>`;
     return;
   }
@@ -124,7 +126,7 @@ export function renderProjects(projects) {
   const wrap = document.getElementById('projectsGrid').closest('.section');
   const showMoreWrap = document.createElement('div');
   showMoreWrap.className = 'projects__show-more';
-  showMoreWrap.innerHTML = `<button type="button" class="btn btn--ghost" id="projectsShowMore">Show More</button>`;
+  showMoreWrap.innerHTML = `<button type="button" class="btn btn--ghost" id="projectsShowMore">Show ${remaining.length} more project${remaining.length === 1 ? '' : 's'}</button>`;
   wrap.appendChild(showMoreWrap);
 
   document.getElementById('projectsShowMore').addEventListener('click', () => {
@@ -138,13 +140,13 @@ export function renderProjects(projects) {
       newCards.forEach((el) => {
         window.gsap.fromTo(
           el,
-          { opacity: 0, y: 32 },
+          { opacity: 0, y: 12 },
           {
             opacity: 1,
             y: 0,
-            duration: 0.8,
-            ease: 'power3.out',
-            scrollTrigger: { trigger: el, start: 'top 88%', toggleActions: 'play none none reverse' },
+            duration: 0.4,
+            ease: 'power2.out',
+            scrollTrigger: { trigger: el, start: 'top 95%', once: true },
           }
         );
       });

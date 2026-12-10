@@ -37,6 +37,9 @@ async function sendEmailNotification({ name, email, message }) {
   }
 }
 
+// Lets the mascot (js/mascot.js) react without this module depending on it.
+const mascotReact = (name) => document.dispatchEvent(new CustomEvent('mascot:react', { detail: name }));
+
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function initContactForm() {
@@ -70,7 +73,7 @@ export function initContactForm() {
   function setLoading(on) {
     submitBtn.classList.toggle('is-loading', on);
     submitBtn.disabled = on;
-    if (label) label.textContent = on ? 'Sending…' : 'Send Message';
+    if (label) label.textContent = on ? 'Sending your message…' : 'Send message';
   }
 
   form.addEventListener('submit', async (e) => {
@@ -95,6 +98,7 @@ export function initContactForm() {
       status.textContent = '';
       status.dataset.state = '';
       firstInvalid.focus();
+      mascotReact('error');
       return;
     }
 
@@ -105,8 +109,14 @@ export function initContactForm() {
     try {
       await submitMessage({ name, email, message, phone });
       sendEmailNotification({ name, email, message });
-      status.innerHTML = '<span class="contact-form__status-icon" aria-hidden="true">✓</span> Message sent — thank you!';
+      status.innerHTML = '';
+      const icon = document.createElement('span');
+      icon.className = 'contact-form__status-icon';
+      icon.setAttribute('aria-hidden', 'true');
+      icon.textContent = '✓';
+      status.append(icon, ` Message sent. I'll reply to ${email}.`);
       status.dataset.state = 'success';
+      mascotReact('celebrate');
       form.reset();
       // Let the success banner linger, then clear it.
       window.setTimeout(() => {
@@ -117,8 +127,10 @@ export function initContactForm() {
       }, 6000);
     } catch (err) {
       console.error('Failed to submit contact message:', err);
-      status.textContent = 'Something went wrong — please try again or email me directly.';
+      // The form keeps everything typed, so the fix is just to resend.
+      status.textContent = "Couldn't send your message. Check your connection and press Send message again — your message is still here.";
       status.dataset.state = 'error';
+      mascotReact('error');
     } finally {
       setLoading(false);
     }

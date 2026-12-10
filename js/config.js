@@ -21,3 +21,10 @@ export const emailjsConfig = {
 };
 
 export const jsDelivrBase = 'https://cdn.jsdelivr.net/gh/pbadgi09/badgip-website@main/assets';
+
+// Masko canvas for the interactive mascot (js/mascot.js). The URL carries a
+// Masko *app key*, which can only play this mascot's released canvases, so
+// it is safe to ship in a public page (never put the account API key here).
+export const mascotConfig = {
+  canvasUrl: 'https://api.masko.ai/v1/canvases/670039de-9f77-428c-83f7-75eed21d4abd/delivery?key=masko_app_4f1fa5b394edb785e3203e58488d408dfa4c84544e4a030d760d64f67315da13&target=web',
+};
